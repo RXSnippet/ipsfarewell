@@ -1,9 +1,7 @@
 import {initializeApp} from 'firebase/app';
 import {
-  browserLocalPersistence,
   getAuth,
   GoogleAuthProvider,
-  setPersistence,
   signInWithPopup,
   signOut as firebaseSignOut,
   type User,
@@ -41,11 +39,6 @@ export const auth = getAuth(app);
 
 export const googleProvider = new GoogleAuthProvider();
 googleProvider.setCustomParameters({prompt: 'select_account'});
-
-// Persist login across visits on mobile browsers
-setPersistence(auth, browserLocalPersistence).catch(() => {
-  // Ignore persistence fallback errors in restricted storage environments
-});
 
 export enum OperationType {
   CREATE = 'create',

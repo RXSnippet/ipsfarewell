@@ -40,10 +40,36 @@ import {AboutModal} from './components/AboutModal';
 
 type AppStage = 'home' | 'login' | 'wall';
 
+const SESSION_HINT_KEY = 'fl_signed_in_hint_v1';
+
+function readSessionHint(): boolean {
+  try {
+    return window.localStorage.getItem(SESSION_HINT_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
+function writeSessionHint(active: boolean): void {
+  try {
+    if (active) {
+      window.localStorage.setItem(SESSION_HINT_KEY, '1');
+    } else {
+      window.localStorage.removeItem(SESSION_HINT_KEY);
+    }
+  } catch {
+    // Ignore storage restrictions
+  }
+}
+
 export default function App() {
+  const initialSignedInHint = useMemo(() => readSessionHint(), []);
+
   // Step 1 Welcome Popup & Step 2->3->4 Stage State
-  const [showWelcome, setShowWelcome] = useState(true);
-  const [stage, setStage] = useState<AppStage>('home');
+  const [showWelcome, setShowWelcome] = useState(!initialSignedInHint);
+  const [stage, setStage] = useState<AppStage>(
+    initialSignedInHint ? 'wall' : 'home',
+  );
 
   // Firebase Auth & Profile State
   const [authReady, setAuthReady] = useState(false);
@@ -85,19 +111,39 @@ export default function App() {
     }, 2600);
   }, []);
 
-  // Auth Readiness Gate
+  // Auth Readiness Gate — restore logged-in users directly to the main Notes Wall
   useEffect(() => {
     const unsub = onAuthStateChanged(auth, async (user) => {
       setAuthUser(user);
       if (user) {
         try {
           const existingProfile = await fetchUserProfile(user.uid);
-          setProfile(existingProfile);
+          if (existingProfile) {
+            setProfile(existingProfile);
+            writeSessionHint(true);
+            setShowWelcome(false);
+            setStage('wall');
+          } else {
+            setProfile(null);
+            setShowWelcome(false);
+            setStage('login');
+          }
         } catch {
-          setProfile(null);
+          setProfile({
+            uid: user.uid,
+            displayName: (user.displayName || 'Student').slice(0, 32),
+            sectionTag: '',
+            email: user.email || '',
+            createdAt: Date.now(),
+            updatedAt: Date.now(),
+          });
+          setShowWelcome(false);
+          setStage('wall');
         }
       } else {
+        writeSessionHint(false);
         setProfile(null);
+        setStage((prev) => (prev === 'wall' ? 'home' : prev));
       }
       setAuthReady(true);
     });
@@ -169,17 +215,22 @@ export default function App() {
   const handleHomeEnvelopeOpened = useCallback(() => {
     if (authUser && profile) {
       setStage('wall');
+    } else if (!authReady && initialSignedInHint) {
+      // Wait for auth hydration; useEffect will route to wall automatically
+      setStage('wall');
     } else {
       setStage('login');
     }
-  }, [authUser, profile]);
+  }, [authUser, profile, authReady, initialSignedInHint]);
 
   // Step 3A: Google Sign-In
   const handleGoogleSignIn = useCallback(async () => {
     const user = await signInWithGoogle();
     const existingProfile = await fetchUserProfile(user.uid);
     if (existingProfile) {
+      writeSessionHint(true);
       setProfile(existingProfile);
+      setShowWelcome(false);
       setStage('wall');
       showToast(`Welcome back, ${existingProfile.displayName}`);
     } else {
@@ -193,7 +244,9 @@ export default function App() {
     async (displayName: string, sectionTag: string) => {
       if (!authUser) return;
       const saved = await upsertUserProfile(authUser, displayName, sectionTag);
+      writeSessionHint(true);
       setProfile(saved);
+      setShowWelcome(false);
       setStage('wall');
       showToast(`Welcome, ${saved.displayName}`);
     },
@@ -208,6 +261,7 @@ export default function App() {
         'You can sign back in anytime with Google to read, stamp, or edit your letters.',
       confirmLabel: 'Sign out',
       onConfirm: async () => {
+        writeSessionHint(false);
         await signOutUser();
         setPreviewNoteId(null);
         setReaderNoteId(null);
@@ -334,10 +388,29 @@ export default function App() {
             onGoogleSignIn={handleGoogleSignIn}
             onCompleteProfile={handleCompleteProfile}
             onSignOut={async () => {
+              writeSessionHint(false);
               await signOutUser();
               showToast('Signed out');
             }}
           />
+        )}
+
+        {stage === 'wall' && !profile && (
+          <motion.div
+            key="stage-restoring"
+            initial={{opacity: 0}}
+            animate={{opacity: 1}}
+            exit={{opacity: 0}}
+            transition={{duration: 0.2}}
+            className="relative z-10 flex h-full w-full flex-col items-center justify-center px-6 text-center"
+          >
+            <p className="font-display text-[24px] font-semibold text-[#5A3A1E]">
+              Farewell Letters
+            </p>
+            <p className="font-hand mt-1.5 text-[21px] text-[#8B5E34]">
+              Opening your letterbox…
+            </p>
+          </motion.div>
         )}
 
         {stage === 'wall' && profile && (

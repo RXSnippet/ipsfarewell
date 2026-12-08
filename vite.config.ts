@@ -7,7 +7,6 @@ import {VitePWA} from 'vite-plugin-pwa';
 
 export default defineConfig(() => {
   return {
-    base: '/ipsfarewell/',
     plugins: [
       react(),
       tailwindcss(),
@@ -15,7 +14,7 @@ export default defineConfig(() => {
         registerType: 'autoUpdate',
         includeAssets: ['icon.svg', 'apple-touch-icon.png', 'pwa-192x192.png', 'pwa-512x512.png', 'pwa-maskable-512x512.png'],
         manifest: {
-          id: '/ipsfarewell/',
+          id: '/',
           name: 'Farewell Letters',
           short_name: 'Farewell',
           description: 'Write a letter. Keep a memory. Warm handwritten farewell and thank-you notes for Class 10.',
@@ -23,23 +22,23 @@ export default defineConfig(() => {
           background_color: '#FFFBF2',
           display: 'standalone',
           orientation: 'portrait',
-          start_url: '/ipsfarewell/',
-          scope: '/ipsfarewell/',
+          start_url: '/',
+          scope: '/',
           icons: [
             {
-              src: 'pwa-192x192.png',
+              src: '/pwa-192x192.png',
               sizes: '192x192',
               type: 'image/png',
               purpose: 'any',
             },
             {
-              src: 'pwa-512x512.png',
+              src: '/pwa-512x512.png',
               sizes: '512x512',
               type: 'image/png',
               purpose: 'any',
             },
             {
-              src: 'pwa-maskable-512x512.png',
+              src: '/pwa-maskable-512x512.png',
               sizes: '512x512',
               type: 'image/png',
               purpose: 'maskable',
