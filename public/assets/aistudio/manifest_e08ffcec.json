@@ -1,0 +1,18 @@
+{
+  "name": "Farewell Letters — Class 10 Keepsake",
+  "short_name": "Farewell Letters",
+  "description": "Write a letter. Keep a memory. Warm handwritten farewell and thank-you notes for Class 10.",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#FFFBF2",
+  "theme_color": "#8B5E34",
+  "icons": [
+    {
+      "src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'%3E%3Crect width='192' height='192' rx='40' fill='%23FFFBF2'/%3E%3Crect x='28' y='52' width='136' height='88' rx='12' fill='%23FFFFFF' stroke='%238B5E34' stroke-width='6'/%3E%3Cpath d='M32 58l64 46 64-46' fill='none' stroke='%238B5E34' stroke-width='6' stroke-linecap='round' stroke-linejoin='round'/%3E%3Ccircle cx='96' cy='102' r='16' fill='%23B8864B'/%3E%3C/svg%3E",
+      "sizes": "192x192",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

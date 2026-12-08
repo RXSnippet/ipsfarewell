@@ -1,0 +1,77 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Helper: signed-in user
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    // Users collection: each user can read profiles and write only their own
+    match /users/{uid} {
+      allow read: if isSignedIn();
+      allow create, update: if isSignedIn() && request.auth.uid == uid
+        && request.resource.data.displayName is string
+        && request.resource.data.displayName.size() >= 1
+        && request.resource.data.displayName.size() <= 40;
+      allow delete: if false;
+    }
+
+    // Notes collection
+    match /notes/{noteId} {
+      allow read: if isSignedIn();
+
+      // Create: must be signed in, own authorId, valid type & length, stampCount starts at 0
+      allow create: if isSignedIn()
+        && request.resource.data.authorId == request.auth.uid
+        && request.resource.data.type in ['thankyou', 'farewell']
+        && request.resource.data.text is string
+        && request.resource.data.text.size() >= 5
+        && request.resource.data.text.size() <= 600
+        && request.resource.data.stampCount == 0;
+
+      // Update:
+      // 1) Author may edit text/authorName only (cannot alter stampCount or authorId)
+      // 2) Non-author may increment/decrement stampCount by exactly 1 as part of a stamp transaction
+      allow update: if isSignedIn() && (
+        (
+          resource.data.authorId == request.auth.uid
+          && request.resource.data.authorId == resource.data.authorId
+          && request.resource.data.type == resource.data.type
+          && request.resource.data.stampCount == resource.data.stampCount
+          && request.resource.data.text is string
+          && request.resource.data.text.size() >= 5
+          && request.resource.data.text.size() <= 600
+        ) || (
+          resource.data.authorId != request.auth.uid
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['stampCount'])
+          && (
+            request.resource.data.stampCount == resource.data.stampCount + 1 ||
+            request.resource.data.stampCount == resource.data.stampCount - 1
+          )
+          && request.resource.data.stampCount >= 0
+        )
+      );
+
+      // Delete: only the note's author
+      allow delete: if isSignedIn() && resource.data.authorId == request.auth.uid;
+
+      // Stamps subcollection: 1 stamp per user per note, no self-stamping
+      match /stamps/{uid} {
+        allow read: if isSignedIn();
+        allow create, delete: if isSignedIn()
+          && request.auth.uid == uid
+          && get(/databases/$(database)/documents/notes/$(noteId)).data.authorId != request.auth.uid;
+        allow update: if false;
+      }
+    }
+
+    // Reports collection: any signed-in user can submit a moderation report
+    match /reports/{reportId} {
+      allow create: if isSignedIn()
+        && request.resource.data.reporterId == request.auth.uid
+        && request.resource.data.noteId is string;
+      allow read, update, delete: if false;
+    }
+  }
+}

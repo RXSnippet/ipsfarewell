@@ -1,0 +1,6 @@
+{
+  "name": "Farewell Letters",
+  "description": "Write a letter. Keep a memory. A warm, minimalist Class 10 farewell and thank-you keepsake note app.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

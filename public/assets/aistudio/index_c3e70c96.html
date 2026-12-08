@@ -1,0 +1,420 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#8B5E34" />
+  <meta name="description" content="Farewell Letters — Write a letter. Keep a memory. Class 10 Farewell & Thank You Notes." />
+  <title>Farewell Letters — Class 10 Keepsake</title>
+
+  <!-- PWA Manifest -->
+  <link rel="manifest" href="manifest.json" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+
+  <!-- Google Fonts: Cormorant Garamond, Caveat, Poppins -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@400;500;600&family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&family=Poppins:wght@300;400;500;600&display=swap" rel="stylesheet" />
+
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <!-- Mobile-only app shell (360px–430px centered frame on larger screens, full-bleed on phones) -->
+  <div id="app-shell" class="app-shell paper-surface">
+
+    <!-- Ambient drifting golden dust particles (GPU-composited transform/opacity only) -->
+    <div id="dust-layer" class="dust-layer" aria-hidden="true"></div>
+
+    <!-- =========================================================
+         STEP 1: WELCOME POPUP
+         ========================================================= -->
+    <section id="welcome-overlay" class="overlay welcome-overlay is-active" role="dialog" aria-modal="true" aria-labelledby="welcome-title">
+      <div class="welcome-card paper-card">
+        <div class="wax-emblem-sm" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 3l1.8 4.6L18.5 9l-4.7 1.4L12 15l-1.8-4.6L5.5 9l4.7-1.4L12 3z" />
+            <path d="M19 15l.9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9L19 15z" />
+          </svg>
+        </div>
+        <h1 id="welcome-title" class="welcome-heading">
+          BEST OF LUCK FOR YOUR BOARD EXAMINATIONS ✨
+        </h1>
+        <p class="welcome-subtitle">Write a letter. Keep a memory.</p>
+        <div class="welcome-progress" aria-hidden="true">
+          <div id="welcome-progress-bar" class="welcome-progress-bar"></div>
+        </div>
+        <button id="welcome-continue-btn" type="button" class="btn-primary welcome-btn">
+          Continue
+        </button>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         STEP 2: HOME SCREEN — SINGLE FLOATING ENVELOPE
+         ========================================================= -->
+    <main id="screen-home" class="screen screen-home" aria-label="Welcome Envelope">
+      <header class="home-brand">
+        <span class="brand-eyebrow">Class 10 Keepsake</span>
+        <h2 class="brand-title">Farewell Letters</h2>
+      </header>
+
+      <div class="hero-envelope-stage">
+        <div id="hero-glow" class="hero-glow" aria-hidden="true"></div>
+        <button id="hero-envelope-btn" type="button" class="hero-envelope" aria-label="Tap to open envelope">
+          <span class="hero-env-back"></span>
+          <span class="hero-env-letter">
+            <span class="hero-letter-lines"></span>
+          </span>
+          <span class="hero-env-pocket"></span>
+          <span class="hero-env-flap"></span>
+          <span class="hero-wax-seal" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor">
+              <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z" />
+            </svg>
+          </span>
+        </button>
+        <p class="tap-hint">Tap to open</p>
+      </div>
+
+      <footer class="home-footer">
+        <span class="home-footer-note">Sealed with warm wishes &amp; memories</span>
+      </footer>
+    </main>
+
+    <!-- =========================================================
+         STEP 3: LOGIN WITH EMAIL (PAPER CARD)
+         ========================================================= -->
+    <main id="screen-login" class="screen screen-login" aria-label="Sign in">
+      <div class="login-wrapper">
+        <div class="login-card paper-card">
+          <div class="login-header">
+            <div class="wax-emblem-sm" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="3" y="5" width="18" height="14" rx="2" />
+                <path d="M3 7l9 6 9-6" />
+              </svg>
+            </div>
+            <h2 class="login-title">Sign Your Name</h2>
+            <p class="login-desc">Enter your email to open the Notes Wall and leave a letter for your friends.</p>
+            <div id="demo-mode-pill" class="demo-pill" hidden>Demo Mode · Local Keepsake</div>
+          </div>
+
+          <form id="login-form" class="login-form" novalidate>
+            <div class="field-group">
+              <label for="login-email" class="field-label">Email address</label>
+              <input id="login-email" name="email" type="email" inputmode="email" autocomplete="email"
+                     placeholder="you@school.edu" required class="paper-input" />
+            </div>
+
+            <div class="field-group" id="login-password-group">
+              <label for="login-password" class="field-label">Password <span class="label-muted">(min 6 chars)</span></label>
+              <input id="login-password" name="password" type="password" autocomplete="current-password"
+                     placeholder="Create or enter password" minlength="6" required class="paper-input" />
+            </div>
+
+            <div class="field-group" id="login-name-group">
+              <label for="login-name" class="field-label">Your display name <span class="label-muted">(shown on envelopes)</span></label>
+              <input id="login-name" name="displayName" type="text" autocomplete="name" maxlength="32"
+                     placeholder="e.g. Aarav Sharma" class="paper-input" />
+            </div>
+
+            <p id="login-error" class="form-error" role="alert" hidden></p>
+
+            <button id="login-submit-btn" type="submit" class="btn-primary btn-full">
+              <span class="btn-label">Continue</span>
+              <span class="btn-spinner" aria-hidden="true" hidden></span>
+            </button>
+
+            <button id="login-demo-quick-btn" type="button" class="btn-ghost btn-full" hidden>
+              Quick Demo Sign-In
+            </button>
+          </form>
+        </div>
+      </div>
+    </main>
+
+    <!-- =========================================================
+         MAIN AUTHENTICATED SHELL (STEPS 4 & 8 + STICKY BOTTOM NAV)
+         ========================================================= -->
+    <div id="screen-app" class="screen screen-app">
+      <!-- Top Header -->
+      <header class="app-header">
+        <div class="header-left">
+          <h1 id="header-title" class="header-title">Farewell Letters</h1>
+          <span id="header-subtitle" class="header-subtitle">Signed in as <strong id="user-name-display"></strong></span>
+        </div>
+        <button id="signout-btn" type="button" class="icon-btn" aria-label="Sign out" title="Sign out">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+            <polyline points="16 17 21 12 16 7" />
+            <line x1="21" y1="12" x2="9" y2="12" />
+          </svg>
+        </button>
+      </header>
+
+      <!-- STEP 4: NOTES WALL -->
+      <section id="view-notes" class="tab-view is-active" aria-label="Notes Wall">
+        <div class="filter-bar" role="tablist" aria-label="Filter letters">
+          <button type="button" class="filter-chip is-active" data-filter="all" role="tab" aria-selected="true">All</button>
+          <button type="button" class="filter-chip" data-filter="thankyou" role="tab" aria-selected="false">Thank You</button>
+          <button type="button" class="filter-chip" data-filter="farewell" role="tab" aria-selected="false">Farewell</button>
+          <button type="button" class="filter-chip" data-filter="mine" role="tab" aria-selected="false">Mine</button>
+        </div>
+
+        <div id="notes-grid" class="notes-grid" aria-live="polite"></div>
+
+        <div id="notes-load-more-wrap" class="load-more-wrap" hidden>
+          <button id="notes-load-more-btn" type="button" class="btn-secondary">Load more letters</button>
+        </div>
+
+        <div id="notes-empty" class="empty-state" hidden>
+          <p class="empty-title">No letters here yet</p>
+          <p class="empty-desc">Tap Write below to seal the first handwritten note.</p>
+        </div>
+      </section>
+
+      <!-- STEP 8: LEADERBOARD -->
+      <section id="view-leaderboard" class="tab-view" aria-label="Most Stamped Notes">
+        <div class="leaderboard-head">
+          <h2 class="leaderboard-title">Most Stamped Notes 🏆</h2>
+          <p class="leaderboard-sub">Top 20 cherished letters · Updates live</p>
+        </div>
+        <ol id="leaderboard-list" class="leaderboard-list"></ol>
+        <div id="leaderboard-empty" class="empty-state" hidden>
+          <p class="empty-title">No stamped letters yet</p>
+          <p class="empty-desc">Open a letter on the Notes Wall and press a stamp to honour it.</p>
+        </div>
+      </section>
+
+      <!-- Sticky Thumb-Friendly Bottom Navigation -->
+      <nav class="bottom-nav" aria-label="Primary navigation">
+        <button id="nav-notes" type="button" class="nav-item is-active" data-tab="notes" aria-label="Notes Wall" aria-current="page">
+          <span class="nav-icon" aria-hidden="true">🏠</span>
+          <span class="nav-label">Notes</span>
+        </button>
+        <button id="nav-write" type="button" class="nav-item nav-item-write" data-tab="write" aria-label="Write a note">
+          <span class="nav-icon" aria-hidden="true">✍️</span>
+          <span class="nav-label">Write</span>
+        </button>
+        <button id="nav-leaderboard" type="button" class="nav-item" data-tab="leaderboard" aria-label="Leaderboard">
+          <span class="nav-icon" aria-hidden="true">🏆</span>
+          <span class="nav-label">Leaderboard</span>
+        </button>
+      </nav>
+    </div>
+
+    <!-- =========================================================
+         STEP 5A: ENVELOPE OPEN & NOTE PREVIEW MODAL
+         ========================================================= -->
+    <div id="preview-overlay" class="overlay preview-overlay" role="dialog" aria-modal="true" aria-labelledby="preview-author">
+      <div class="overlay-backdrop" data-close="preview"></div>
+      <div class="preview-stage">
+        <button id="preview-close-btn" type="button" class="close-circle-btn preview-close" aria-label="Close preview">✕</button>
+
+        <!-- Animated Envelope + Sliding Letter Preview -->
+        <div id="preview-envelope-wrap" class="preview-envelope-wrap">
+          <div class="preview-env-back"></div>
+          <div class="preview-env-flap"></div>
+
+          <!-- Sliding Note Preview Sheet (Tap to maximize) -->
+          <article id="preview-note-card" class="preview-note-card" tabindex="0" role="button" aria-label="Tap to read full letter">
+            <div class="preview-note-top">
+              <span id="preview-badge" class="type-badge">Thank You</span>
+              <span class="preview-expand-hint">Tap to expand ↗</span>
+            </div>
+            <h3 id="preview-author" class="preview-author"></h3>
+            <p id="preview-excerpt" class="preview-excerpt"></p>
+            <div class="preview-actions">
+              <button id="preview-stamp-btn" type="button" class="stamp-pill-btn" aria-label="Give Stamp">
+                <svg class="stamp-svg" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8">
+                  <rect x="4" y="4" width="16" height="16" rx="2" stroke-dasharray="2 2" />
+                  <path d="M9 12l2 2 4-4" stroke-linecap="round" stroke-linejoin="round" />
+                </svg>
+                <span id="preview-stamp-label">Give Stamp</span>
+                <span id="preview-stamp-count" class="stamp-pill-count">0</span>
+              </button>
+              <button id="preview-read-btn" type="button" class="btn-text-gold">Read full letter</button>
+            </div>
+          </article>
+
+          <div class="preview-env-pocket"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- =========================================================
+         STEP 5B & 6: FULL-SCREEN PAPER NOTE + STAMP ANIMATION
+         ========================================================= -->
+    <div id="reader-overlay" class="overlay reader-overlay" role="dialog" aria-modal="true" aria-labelledby="reader-author">
+      <div id="reader-sheet" class="reader-sheet lined-paper-soft">
+        <div class="swipe-pill-wrap" aria-hidden="true">
+          <span class="swipe-pill"></span>
+        </div>
+
+        <header class="reader-header">
+          <span id="reader-badge" class="type-badge">Thank You</span>
+          <div class="reader-header-actions">
+            <button id="reader-edit-btn" type="button" class="icon-btn-sm" aria-label="Edit your note" hidden>
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 20h9" />
+                <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z" />
+              </svg>
+            </button>
+            <button id="reader-delete-btn" type="button" class="icon-btn-sm icon-btn-danger" aria-label="Delete your note" hidden>
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="3 6 5 6 21 6" />
+                <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" />
+                <path d="M10 11v6M14 11v6" />
+              </svg>
+            </button>
+            <button id="reader-close-btn" type="button" class="close-circle-btn" aria-label="Close letter">✕</button>
+          </div>
+        </header>
+
+        <div id="reader-scroll" class="reader-scroll">
+          <p class="reader-date" id="reader-date"></p>
+          <p id="reader-text" class="reader-text"></p>
+          <div class="reader-signature">
+            <span class="signature-label">With warmth,</span>
+            <h3 id="reader-author" class="signature-name"></h3>
+          </div>
+        </div>
+
+        <!-- Postage Stamp Action Bar -->
+        <footer class="reader-footer">
+          <div class="stamp-action-wrap">
+            <button id="reader-stamp-btn" type="button" class="btn-stamp" aria-label="Give Stamp">
+              <span class="stamp-icon-box" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8">
+                  <path d="M4 6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6z" stroke-dasharray="2.5 2" />
+                  <path d="M12 8.5l1.1 2.3 2.5.3-1.8 1.8.4 2.5-2.2-1.2-2.2 1.2.4-2.5-1.8-1.8 2.5-.3L12 8.5z" fill="currentColor" stroke="none" />
+                </svg>
+              </span>
+              <span id="reader-stamp-text">Give Stamp</span>
+              <span id="reader-stamp-count" class="reader-stamp-count">0</span>
+            </button>
+            <div id="sparkle-burst" class="sparkle-burst" aria-hidden="true"></div>
+          </div>
+
+          <button id="reader-report-btn" type="button" class="report-link-btn" aria-label="Report note">
+            Report note
+          </button>
+        </footer>
+      </div>
+    </div>
+
+    <!-- =========================================================
+         STEP 7A: WRITE CHOOSER BOTTOM SHEET
+         ========================================================= -->
+    <div id="write-sheet-overlay" class="overlay sheet-overlay" role="dialog" aria-modal="true" aria-labelledby="write-sheet-title">
+      <div class="overlay-backdrop" data-close="write-sheet"></div>
+      <div class="bottom-sheet paper-card">
+        <div class="swipe-pill-wrap" aria-hidden="true"><span class="swipe-pill"></span></div>
+        <h2 id="write-sheet-title" class="sheet-title">Who are you writing as?</h2>
+        <p class="sheet-subtitle">You can seal one Thank You note and one Farewell note.</p>
+
+        <div class="choice-stack">
+          <button id="choice-class10-btn" type="button" class="choice-card" data-type="thankyou">
+            <span class="choice-icon" aria-hidden="true">💌</span>
+            <span class="choice-copy">
+              <strong class="choice-heading">I'm in Class 10</strong>
+              <span class="choice-desc">Write a Thank You Note to teachers, friends &amp; school</span>
+              <span id="choice-status-thankyou" class="choice-status" hidden></span>
+            </span>
+          </button>
+
+          <button id="choice-class11-btn" type="button" class="choice-card" data-type="farewell">
+            <span class="choice-icon" aria-hidden="true">✨</span>
+            <span class="choice-copy">
+              <strong class="choice-heading">I'm in Class 11</strong>
+              <span class="choice-desc">Write a Farewell Note wishing the Class 10 seniors luck</span>
+              <span id="choice-status-farewell" class="choice-status" hidden></span>
+            </span>
+          </button>
+        </div>
+
+        <button id="write-sheet-cancel-btn" type="button" class="btn-ghost btn-full">Cancel</button>
+      </div>
+    </div>
+
+    <!-- =========================================================
+         STEP 7B: WRITING PAPER SCREEN + FOLD & SEAL ANIMATION
+         ========================================================= -->
+    <div id="composer-overlay" class="overlay composer-overlay" role="dialog" aria-modal="true" aria-labelledby="composer-title">
+      <div id="composer-sheet" class="composer-sheet paper-surface">
+        <header class="composer-header">
+          <button id="composer-back-btn" type="button" class="icon-btn" aria-label="Back to wall">
+            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M19 12H5M12 19l-7-7 7-7" />
+            </svg>
+          </button>
+          <div class="composer-heading-wrap">
+            <h2 id="composer-title" class="composer-title">Thank You Note</h2>
+            <span id="composer-badge" class="type-badge">Class 10</span>
+          </div>
+          <span class="header-spacer" aria-hidden="true"></span>
+        </header>
+
+        <div class="composer-body">
+          <div id="paper-pad" class="paper-pad">
+            <label for="composer-textarea" class="sr-only">Write your letter</label>
+            <textarea id="composer-textarea" class="lined-textarea" maxlength="600" rows="9"
+                      placeholder="Thank your teachers, friends and school…"></textarea>
+            <div class="paper-pad-footer">
+              <span id="composer-author-tag" class="pad-author"></span>
+              <span id="composer-counter" class="char-counter" aria-live="polite">0 / 600</span>
+            </div>
+          </div>
+
+          <p id="composer-error" class="form-error" role="alert" hidden></p>
+        </div>
+
+        <footer class="composer-footer">
+          <button id="composer-send-btn" type="button" class="btn-primary btn-full">
+            <span id="composer-send-label">Seal &amp; Send</span>
+          </button>
+        </footer>
+      </div>
+
+      <!-- Fold -> Wax Seal -> Float Up Animation Stage -->
+      <div id="seal-anim-stage" class="seal-anim-stage" aria-hidden="true" hidden>
+        <div id="seal-env-actor" class="seal-env-actor">
+          <div class="seal-env-body"></div>
+          <div class="seal-env-flap"></div>
+          <div class="seal-wax-stamp">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor">
+              <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z" />
+            </svg>
+          </div>
+        </div>
+        <p id="seal-anim-caption" class="seal-anim-caption">Sealing your letter…</p>
+      </div>
+    </div>
+
+    <!-- =========================================================
+         IN-PAGE CONFIRMATION / REPORT MODAL (NO NATIVE ALERT/CONFIRM)
+         ========================================================= -->
+    <div id="dialog-overlay" class="overlay dialog-overlay" role="dialog" aria-modal="true" aria-labelledby="dialog-title">
+      <div class="overlay-backdrop" data-close="dialog"></div>
+      <div class="dialog-card paper-card">
+        <h3 id="dialog-title" class="dialog-title">Confirm</h3>
+        <p id="dialog-message" class="dialog-message"></p>
+        <div id="dialog-reason-wrap" class="field-group" hidden>
+          <label for="dialog-reason" class="field-label">Reason (optional)</label>
+          <input id="dialog-reason" type="text" maxlength="160" placeholder="Inappropriate or disrespectful content" class="paper-input" />
+        </div>
+        <div class="dialog-actions">
+          <button id="dialog-cancel-btn" type="button" class="btn-ghost">Cancel</button>
+          <button id="dialog-confirm-btn" type="button" class="btn-primary">Confirm</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Subtle Floating Toast -->
+    <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+  </div>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>

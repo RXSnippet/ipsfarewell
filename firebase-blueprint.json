@@ -1,0 +1,223 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Private authenticated student profile containing PII (email) restricted strictly to the owner.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the student."
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 32,
+          "description": "Handwritten name displayed on the student's sealed envelopes."
+        },
+        "sectionTag": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 20,
+          "description": "Optional short section or house tag (e.g. 10-A or Tagore House)."
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "minLength": 3,
+          "maxLength": 120,
+          "description": "Verified student email address (strictly owner-private)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the profile was first created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the latest profile update."
+        }
+      },
+      "required": ["uid", "displayName", "sectionTag", "email", "createdAt", "updatedAt"]
+    },
+    "UserStampRef": {
+      "title": "UserStampRef",
+      "description": "Owner-private stamp index recording a note stamped by the user.",
+      "type": "object",
+      "properties": {
+        "noteId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "ID of the stamped note."
+        },
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "UID of the user who stamped the note."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the stamp was pressed."
+        }
+      },
+      "required": ["noteId", "userId", "createdAt"]
+    },
+    "Note": {
+      "title": "Note",
+      "description": "A Class 10 Thank You or Class 11 Farewell letter on the shared Notes Wall (contains zero PII).",
+      "type": "object",
+      "properties": {
+        "authorId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "UID of the letter's author."
+        },
+        "authorName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 32,
+          "description": "Chosen display name rendered on the envelope and letter signature."
+        },
+        "authorTag": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 20,
+          "description": "Optional section or house label rendered softly below the name."
+        },
+        "type": {
+          "type": "string",
+          "enum": ["thankyou", "farewell"],
+          "description": "Class 10 Thank You note or Class 11 Farewell note."
+        },
+        "waxColor": {
+          "type": "string",
+          "enum": ["gold", "bronze", "rose"],
+          "description": "Subtle heirloom wax-seal color variant chosen by the author."
+        },
+        "text": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 600,
+          "description": "Handwritten farewell or thank-you message body."
+        },
+        "stampCount": {
+          "type": "integer",
+          "description": "Non-negative count of postage stamps pressed onto this letter."
+        },
+        "visibility": {
+          "type": "string",
+          "enum": ["batch"],
+          "description": "Batch-shared visibility marker enforced by Firestore list rules."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Immutable server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the latest author edit."
+        }
+      },
+      "required": [
+        "authorId",
+        "authorName",
+        "authorTag",
+        "type",
+        "waxColor",
+        "text",
+        "stampCount",
+        "visibility",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "NoteStamp": {
+      "title": "NoteStamp",
+      "description": "A single postage stamp placed by a non-author user on a note.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "UID of the user pressing the stamp."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the stamp was created."
+        }
+      },
+      "required": ["userId", "createdAt"]
+    },
+    "NoteReport": {
+      "title": "NoteReport",
+      "description": "Moderation report flagged by a signed-in user for an inappropriate note.",
+      "type": "object",
+      "properties": {
+        "noteId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "ID of the reported note."
+        },
+        "reporterId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "UID of the user filing the report."
+        },
+        "reason": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 160,
+          "description": "Optional brief explanation for moderation review."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the report was submitted."
+        }
+      },
+      "required": ["noteId", "reporterId", "reason", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{uid}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Owner-private student profile with display name, optional section/house tag, and email."
+    },
+    "/users/{uid}/stamps/{noteId}": {
+      "schema": { "$ref": "#/entities/UserStampRef" },
+      "description": "Owner-private real-time index of notes stamped by the user."
+    },
+    "/notes/{noteId}": {
+      "schema": { "$ref": "#/entities/Note" },
+      "description": "Batch-shared farewell and thank-you letters using deterministic IDs ({uid}_{type})."
+    },
+    "/notes/{noteId}/stamps/{uid}": {
+      "schema": { "$ref": "#/entities/NoteStamp" },
+      "description": "Atomic per-user stamp record preventing duplicate or self-stamping."
+    },
+    "/reports/{reportId}": {
+      "schema": { "$ref": "#/entities/NoteReport" },
+      "description": "Write-only moderation reports submitted by verified users."
+    }
+  }
+}

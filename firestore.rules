@@ -1,0 +1,239 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global Safety Net: Default-deny catch-all
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // -------------------------------------------------------------------------
+    // Global Hardened Primitives
+    // -------------------------------------------------------------------------
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    // -------------------------------------------------------------------------
+    // Validation Blueprints (Anti-Update-Gap Helpers)
+    // -------------------------------------------------------------------------
+    function isValidUser(data, uid) {
+      return data.keys().hasAll(['uid', 'displayName', 'sectionTag', 'email', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'displayName', 'sectionTag', 'email', 'createdAt', 'updatedAt'])
+        && data.uid is string && data.uid == uid && data.uid == request.auth.uid
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 32
+        && data.sectionTag is string && data.sectionTag.size() <= 20
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 120
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidUserStamp(data, uid, noteId) {
+      return data.keys().hasAll(['noteId', 'userId', 'createdAt'])
+        && data.keys().hasOnly(['noteId', 'userId', 'createdAt'])
+        && data.noteId is string && data.noteId == noteId && isValidId(data.noteId)
+        && data.userId is string && data.userId == uid && data.userId == request.auth.uid
+        && data.createdAt is timestamp;
+    }
+
+    function isValidNote(data) {
+      return data.keys().hasAll([
+          'authorId', 'authorName', 'authorTag', 'type', 'waxColor',
+          'text', 'stampCount', 'visibility', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'authorId', 'authorName', 'authorTag', 'type', 'waxColor',
+          'text', 'stampCount', 'visibility', 'createdAt', 'updatedAt'
+        ])
+        && data.authorId is string && isValidId(data.authorId)
+        && data.authorName is string && data.authorName.size() >= 1 && data.authorName.size() <= 32
+        && data.authorTag is string && data.authorTag.size() <= 20
+        && data.type is string && data.type in ['thankyou', 'farewell']
+        && data.waxColor is string && data.waxColor in ['gold', 'bronze', 'rose']
+        && data.text is string && data.text.size() >= 3 && data.text.size() <= 600
+        && data.stampCount is int && data.stampCount >= 0 && data.stampCount <= 100000
+        && data.visibility is string && data.visibility == 'batch'
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidNoteStamp(data, uid) {
+      return data.keys().hasAll(['userId', 'createdAt'])
+        && data.keys().hasOnly(['userId', 'createdAt'])
+        && data.userId is string && data.userId == uid && data.userId == request.auth.uid
+        && data.createdAt is timestamp;
+    }
+
+    function isValidReport(data) {
+      return data.keys().hasAll(['noteId', 'reporterId', 'reason', 'createdAt'])
+        && data.keys().hasOnly(['noteId', 'reporterId', 'reason', 'createdAt'])
+        && data.noteId is string && isValidId(data.noteId)
+        && data.reporterId is string && data.reporterId == request.auth.uid
+        && data.reason is string && data.reason.size() <= 160
+        && data.createdAt is timestamp;
+    }
+
+    // -------------------------------------------------------------------------
+    // Collection: /users/{uid} (Owner-Private PII Isolation)
+    // -------------------------------------------------------------------------
+    match /users/{uid} {
+      allow get: if isSignedIn() && isValidId(uid) && request.auth.uid == uid;
+      allow list: if false;
+
+      allow create: if isVerified()
+        && isValidId(uid)
+        && request.auth.uid == uid
+        && isValidUser(incoming(), uid)
+        && incoming().email == request.auth.token.email
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerified()
+        && isValidId(uid)
+        && request.auth.uid == uid
+        && isValidUser(incoming(), uid)
+        && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'sectionTag', 'updatedAt'])
+        && incoming().uid == existing().uid
+        && incoming().email == existing().email
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time;
+
+      allow delete: if false;
+
+      // Subcollection: /users/{uid}/stamps/{noteId} (Private Stamp Index)
+      match /stamps/{noteId} {
+        allow get: if isSignedIn() && isValidId(uid) && isValidId(noteId) && request.auth.uid == uid;
+        allow list: if isSignedIn() && isValidId(uid) && request.auth.uid == uid && resource.data.userId == request.auth.uid;
+
+        allow create: if isVerified()
+          && isValidId(uid)
+          && isValidId(noteId)
+          && request.auth.uid == uid
+          && isValidUserStamp(incoming(), uid, noteId)
+          && incoming().createdAt == request.time
+          && existsAfter(/databases/$(database)/documents/notes/$(noteId)/stamps/$(uid));
+
+        allow update: if false;
+
+        allow delete: if isVerified()
+          && isValidId(uid)
+          && isValidId(noteId)
+          && request.auth.uid == uid
+          && !existsAfter(/databases/$(database)/documents/notes/$(noteId)/stamps/$(uid));
+      }
+    }
+
+    // -------------------------------------------------------------------------
+    // Collection: /notes/{noteId} (Shared Class 10 & Class 11 Letters)
+    // -------------------------------------------------------------------------
+    match /notes/{noteId} {
+      allow get: if isSignedIn() && isValidId(noteId) && (resource == null || resource.data.visibility == 'batch');
+      allow list: if isSignedIn() && resource.data.visibility == 'batch';
+
+      allow create: if isVerified()
+        && isValidId(noteId)
+        && isValidNote(incoming())
+        && incoming().authorId == request.auth.uid
+        && noteId == request.auth.uid + '_' + incoming().type
+        && incoming().stampCount == 0
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && exists(/databases/$(database)/documents/users/$(request.auth.uid));
+
+      allow update: if isVerified()
+        && isValidId(noteId)
+        && isValidNote(incoming())
+        && (
+          // Action 1: Author edits their own letter content / display details
+          (
+            existing().authorId == request.auth.uid
+            && incoming().diff(existing()).affectedKeys().hasOnly(['text', 'authorName', 'authorTag', 'waxColor', 'updatedAt'])
+            && incoming().authorId == existing().authorId
+            && incoming().type == existing().type
+            && incoming().stampCount == existing().stampCount
+            && incoming().visibility == existing().visibility
+            && incoming().createdAt == existing().createdAt
+            && incoming().updatedAt == request.time
+          ) ||
+          // Action 2: Non-author atomically presses a stamp (+1)
+          (
+            existing().authorId != request.auth.uid
+            && incoming().diff(existing()).affectedKeys().hasOnly(['stampCount'])
+            && incoming().stampCount == existing().stampCount + 1
+            && !exists(/databases/$(database)/documents/notes/$(noteId)/stamps/$(request.auth.uid))
+            && existsAfter(/databases/$(database)/documents/notes/$(noteId)/stamps/$(request.auth.uid))
+          ) ||
+          // Action 3: Non-author atomically removes their stamp (-1)
+          (
+            existing().authorId != request.auth.uid
+            && incoming().diff(existing()).affectedKeys().hasOnly(['stampCount'])
+            && incoming().stampCount == existing().stampCount - 1
+            && exists(/databases/$(database)/documents/notes/$(noteId)/stamps/$(request.auth.uid))
+            && !existsAfter(/databases/$(database)/documents/notes/$(noteId)/stamps/$(request.auth.uid))
+          )
+        );
+
+      allow delete: if isVerified()
+        && isValidId(noteId)
+        && existing().authorId == request.auth.uid;
+
+      // Subcollection: /notes/{noteId}/stamps/{uid} (Atomic 1-Stamp-Per-User Guard)
+      match /stamps/{uid} {
+        allow get: if isSignedIn() && isValidId(noteId) && isValidId(uid) && request.auth.uid == uid;
+        allow list: if false;
+
+        allow create: if isVerified()
+          && isValidId(noteId)
+          && isValidId(uid)
+          && request.auth.uid == uid
+          && isValidNoteStamp(incoming(), uid)
+          && incoming().createdAt == request.time
+          && exists(/databases/$(database)/documents/notes/$(noteId))
+          && get(/databases/$(database)/documents/notes/$(noteId)).data.authorId != request.auth.uid
+          && getAfter(/databases/$(database)/documents/notes/$(noteId)).data.stampCount
+             == get(/databases/$(database)/documents/notes/$(noteId)).data.stampCount + 1;
+
+        allow update: if false;
+
+        allow delete: if isVerified()
+          && isValidId(noteId)
+          && isValidId(uid)
+          && request.auth.uid == uid
+          && exists(/databases/$(database)/documents/notes/$(noteId))
+          && get(/databases/$(database)/documents/notes/$(noteId)).data.authorId != request.auth.uid
+          && getAfter(/databases/$(database)/documents/notes/$(noteId)).data.stampCount
+             == get(/databases/$(database)/documents/notes/$(noteId)).data.stampCount - 1;
+      }
+    }
+
+    // -------------------------------------------------------------------------
+    // Collection: /reports/{reportId} (Write-Only Moderation Reports)
+    // -------------------------------------------------------------------------
+    match /reports/{reportId} {
+      allow get, list, update, delete: if false;
+
+      allow create: if isVerified()
+        && isValidId(reportId)
+        && isValidReport(incoming())
+        && incoming().createdAt == request.time
+        && exists(/databases/$(database)/documents/notes/$(incoming().noteId));
+    }
+  }
+}
